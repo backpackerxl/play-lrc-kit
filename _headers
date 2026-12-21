@@ -1,0 +1,11 @@
+/dist/lrc-player.min.js
+  Access-Control-Allow-Origin: *
+
+/dist/lrc-player.esm.min.js
+  Access-Control-Allow-Origin: *
+
+/dist/lrc-player.js
+  Access-Control-Allow-Origin: *
+
+/lrc-player-element/demo/*
+  Access-Control-Allow-Origin: *

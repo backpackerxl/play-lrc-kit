@@ -1,6 +1,13 @@
 # 2.1 至 2.3 版本记录
 
-当前交付为累计版本 **2.3.0**，三个迭代共用一个组件入口。升级时同步替换 `dist/lrc-player.js` 和 `dist/lrc-player.d.ts`。旧的 `<lrc-player src="…" lyrics-src="…">` 写法可继续使用，新增的视觉效果按需开启。
+当前交付为累计版本 **2.3.1**。播放器标签、属性和事件用法保持兼容。
+
+## 2.3.1 · 普通脚本与 ES 模块
+
+- `dist/lrc-player.min.js` 改为可由普通 `<script src>` 加载的自执行脚本，自动注册 `<lrc-player>`，修复浏览器解析 `export` 的语法错误。
+- 需要命名导出的旧代码请把导入路径改为 `dist/lrc-player.esm.min.js`。未压缩的 `dist/lrc-player.js` 和 npm 默认入口仍为 ES 模块。
+- 构建工具改为 esbuild。切换版本后先执行 `npm ci`，再执行 `npm run build`。发布时同步更新脚本、演示和站点根目录的 `_headers` 跨域规则。
+- 演示页支持用当前配置预填 CodePen，浏览器测试覆盖跨站歌词、音频、封面和模块加载。
 
 ## 2.1 · 播放和同步
 

@@ -13,7 +13,7 @@
   }
 </script>
 <script type="module">
-  import { LrcPlayerElement } from '../dist/lrc-player.min.js';
+  import { LrcPlayerElement } from '../dist/lrc-player.esm.min.js';
   const results = document.querySelector('#results');
   results.textContent = '';
   const check = (condition, name) => {
@@ -220,7 +220,11 @@
     check(player.paused && !player.hasAttribute('playing'), 'disconnect pauses media');
     await loaded;
     const ui = sel => demo.contentDocument.querySelector(sel);
+    check(customElements.get('lrc-player') === LrcPlayerElement, 'ES module exports registered constructor');
     const preview = ui('#player');
+    check(ui('script[src="./dist/lrc-player.min.js"]')?.type === '' &&
+      demo.contentWindow.customElements.get('lrc-player') === preview.constructor && typeof preview.play === 'function',
+      'plain script registers a functional custom element');
     await preview.lyricsReady;
     await until(() => preview.duration && preview.palette);
     check(preview.paused && Math.abs(preview.currentTime - 26.52) < .02 && preview.currentLine, 'demo starts paused on verse');
@@ -248,8 +252,36 @@
     const snippet = ui('#snippet').textContent;
     check(preview.compact && preview.lyricsAnimation === 'none' && preview.wordAnimation === 'highlight'
       && preview.background === 'static' && preview.palette?.accent === cool, 'demo settings control actual component');
-    check(['./dist/lrc-player.min.js', 'compact', 'lyrics-animation="none"', 'word-animation="highlight"', 'background="static"', 'tide.svg'].every(text => snippet.includes(text)), 'snippet tracks demo settings');
+    check(['<script src="./dist/lrc-player.min.js"><\/script>', 'compact', 'lyrics-animation="none"', 'word-animation="highlight"', 'background="static"', 'tide.svg'].every(text => snippet.includes(text)), 'snippet tracks demo settings');
     check(ui('#status').textContent === '' && ui('html').scrollWidth <= demo.contentWindow.innerWidth + 1, 'demo fits narrow screen without errors');
+    if (location.hostname === '127.0.0.1' && /^http:\/\/127\.0\.0\.1:\d+$/.test(query.get('assets'))) {
+      const pen = JSON.parse(ui('#pen input[name="data"]').value);
+      const origin = query.get('assets');
+      const site = 'https://backpackerxl.netlify.app';
+      check(pen.html.includes(site + '/dist/lrc-player.min.js') &&
+        ['lyrics.json', 'tide.svg', 'go-beyond.mp3'].every(file => pen.html.includes(site + '/lrc-player-element/demo/' + file)),
+        'CodePen payload uses the published script and absolute media URLs');
+      const frame = document.createElement('iframe');
+      const ready = new Promise(resolve => frame.addEventListener('load', resolve, {once:true}));
+      frame.srcdoc = '<!doctype html><meta charset="utf-8"><style>' + pen.css + '</style>' + pen.html.replaceAll(site, origin);
+      document.body.append(frame);
+      await ready;
+      const embedded = frame.contentDocument.querySelector('lrc-player');
+      check(embedded?.compact && embedded.shadowRoot && origin !== location.origin,
+        'cross-origin classic script upgrades an existing element');
+      const fromPen = await embedded.lyricsReady;
+      await until(() => embedded.palette && embedded.duration);
+      check(fromPen.length === 57 && embedded.duration > 230 && embedded.palette?.accent === cool,
+        'cross-origin lyrics, audio metadata and poster colors');
+      embedded.muted = true;
+      await embedded.play();
+      check(!embedded.paused, 'cross-origin MP3 playback');
+      embedded.pause();
+      frame.remove();
+      const module = await import(origin + '/dist/lrc-player.esm.min.js');
+      check(module.parseLyrics('[00:01]Hello').lines[0].text === 'Hello' && customElements.get('lrc-player') === LrcPlayerElement,
+        'cross-origin ESM exports and duplicate registration guard');
+    }
     preview.seek(26.52);
     const changes = [];
     preview.addEventListener('linechange', event => changes.push(event.detail.line?.text));

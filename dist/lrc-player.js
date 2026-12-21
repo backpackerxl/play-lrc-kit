@@ -1,5 +1,5 @@
 /**
- * @play-lrc/lrc-player-element v2.3.0
+ * @play-lrc/lrc-player-element v2.3.1
  * Dependency-free synchronized lyrics player
  * License: Apache-2.0
  */

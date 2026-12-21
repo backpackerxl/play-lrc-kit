@@ -1,6 +1,6 @@
-# LRC Player Element · 2.3.0
+# LRC Player Element · 2.3.1
 
-原生 `<lrc-player>` 组件。引入一个 ES 模块，传入音频和歌词地址，即可使用播放控制、双语歌词、逐字高亮和歌词跳转。没有第三方运行时依赖。源码和演示独立维护，构建时同步输出到仓库根目录的 `dist/`。
+原生 `<lrc-player>` 组件。引入一个脚本，传入音频和歌词地址，即可使用播放控制、双语歌词、逐字高亮和歌词跳转。没有第三方运行时依赖。源码和演示独立维护，构建时同步输出到仓库根目录的 `dist/`。
 
 [版本记录](./docs/CHANGELOG.md) · [原工具问题及迁移](./docs/REDESIGN.md) · [TypeScript 声明](./dist/lrc-player.d.ts)
 
@@ -22,23 +22,56 @@ npm start
 
 ## 打包路径
 
-交付包已包含构建产物。首次从源码构建时，在 `lrc-player-element/` 下执行 `npm ci` 安装开发依赖，之后执行 `npm run build`。也可以在仓库根目录执行 `npm --prefix ./lrc-player-element run build`。Terser 只在构建时使用。
+交付包已包含构建产物。首次从源码构建时，在 `lrc-player-element/` 下执行 `npm ci` 安装开发依赖，之后执行 `npm run build`。也可以在仓库根目录执行 `npm --prefix ./lrc-player-element run build`。esbuild 只在构建时使用。
 
-`lrc-player-element/package.json` 的 `config.outDir` 设为 `../dist`，路径相对于组件目录解析。构建生成压缩版 `lrc-player.min.js`、便于调试的 `lrc-player.js` 和类型声明 `lrc-player.d.ts`，保留已有的 `music-kit.min.js` 及其他文件。演示页和 npm 包使用 `lrc-player-element/dist/` 中内容一致的副本。单独使用组件工程时，可将 `outDir` 改为 `./dist`，只在工程内部输出。
+`lrc-player-element/package.json` 的 `config.outDir` 设为 `../dist`，路径相对于组件目录解析。构建生成下表中的四个文件，保留已有的 `music-kit.min.js` 及其他文件。演示页和 npm 包使用 `lrc-player-element/dist/` 中内容一致的副本。单独使用组件工程时，可将 `outDir` 改为 `./dist`，只在工程内部输出。
 
-## 最小接入
+## 选择引入方式
 
-将 [lrc-player.min.js](./dist/lrc-player.min.js) 放在自己的静态站点中，以 `type="module"` 引入。压缩版与普通版使用相同的公开 API，页面中选择一份加载即可。构建后的组件无需额外的 CSS 或图片文件。
+| 产物 | 适用场景 |
+| --- | --- |
+| [lrc-player.min.js](./dist/lrc-player.min.js) | 普通脚本（IIFE）。可直接使用 `<script src>`，自动注册 `<lrc-player>` |
+| [lrc-player.esm.min.js](./dist/lrc-player.esm.min.js) | 压缩 ES 模块，支持 `import` 和命名导出 |
+| [lrc-player.js](./dist/lrc-player.js) | 可读 ES 模块，保留原有 npm 默认入口 |
+| [lrc-player.d.ts](./dist/lrc-player.d.ts) | TypeScript 类型声明 |
+
+**从 2.3.0 升级**时，若原来用 `import { parseLyrics } from './dist/lrc-player.min.js'`，请把文件名改成 `lrc-player.esm.min.js`。只使用播放器标签时用普通脚本即可。每个页面选一个入口加载。所有格式都自动注册组件，并保留同一套元素方法与事件。
+
+### 普通 HTML
+
+把下面的代码放入页面。脚本放在标签之后也能初始化已有的元素，普通版无需 `type="module"`，也不会向 `window` 添加全局变量。
 
 ```html
-<script type="module" src="./dist/lrc-player.min.js"></script>
 <lrc-player src="./song.mp3" lyrics-src="./song.lrc"></lrc-player>
+<script src="./dist/lrc-player.min.js"></script>
 ```
+
+### ES 模块
+
+```html
+<lrc-player src="./song.mp3" lyrics-src="./song.lrc"></lrc-player>
+<script type="module">
+  import { parseLyrics } from './dist/lrc-player.esm.min.js';
+  console.log(parseLyrics('[00:01.00]Hello').lines);
+</script>
+```
+
+使用打包工具时，也可以从 `@play-lrc/lrc-player-element` 或 `@play-lrc/lrc-player-element/lrc-player.esm.min.js` 导入。
+
+### CodePen 和 Netlify
+
+演示页的「在 CodePen 打开」会按当前设置生成一份 Pen，脚本、音频、歌词和封面都用完整的 HTTPS 地址。只有点击按钮时才会把示例发送到 CodePen 预填编辑器，保存由使用者决定。
+
+当前示例使用 `https://backpackerxl.netlify.app`。部署 2.3.1 时，请把仓库根目录的 `_headers` 一并放入 Netlify 发布根目录，保留 `/dist/` 里的播放器脚本和 `/lrc-player-element/demo/` 下的示例资源。这个配置只为三份播放器脚本和公开演示资源设置 `Access-Control-Allow-Origin: *`，方便跨站获取歌词、读取封面像素和导入 ES 模块。自托管时请在 `index.html` 更新 `site` 和相应的响应头规则。
+
+若控制台仍然提示 `Unexpected token 'export'`，请确认网络面板中的 `lrc-player.min.js` 文件首行标记为 `iife`。若仍是 2.3.0，先确认部署完成，再刷新缓存。CodePen 中的 `./song.mp3` 会指向预览页所在站点，测试外部文件请写完整地址。
+
+### 本地完整示例
 
 下面的完整示例使用本项目的资源，放在独立产品目录下的 HTML 页面即可运行。
 
 ```html
-<script type="module" src="./dist/lrc-player.min.js"></script>
+<script src="./dist/lrc-player.min.js"></script>
 <lrc-player
   id="player"
   src="./demo/go-beyond.mp3"
@@ -186,7 +219,7 @@ JSON 可直接提供歌词字段，也可包在 `data` 内。默认优先选择�
 
 ```js
 import { parseLyrics, mergeTranslations, findActiveLine, formatTime, extractPalette }
-  from './dist/lrc-player.min.js';
+  from './dist/lrc-player.esm.min.js';
 
 const data = parseLyrics('[00:01.00]Hello');
 const lines = mergeTranslations(data.lines, data.translationLines, 0.5);
@@ -259,6 +292,6 @@ npm run check
 npm run test:browser
 ```
 
-`check` 会构建并运行 Node.js 测试。`test:browser` 使用本机 Chrome、Edge 或 Chromium 和独立临时配置，启动临时本地端口，分别验证默认及减少动效两种设置。若浏览器安装在自定义路径，请将 `CHROME_BIN` 设为该可执行文件的完整路径。浏览器测试在隔离进程中允许自动播放并静音，不更改用户配置。手动检查全屏体验的步骤见[版本记录](./docs/CHANGELOG.md)。
+`check` 会构建并运行 Node.js 测试。`test:browser` 同时覆盖普通脚本和模块。仓库中存在 Netlify 的 `_headers` 时，测试还会用两个本地端口模拟 CodePen 跨站加载，不访问真实 CodePen。测试使用本机 Chrome、Edge 或 Chromium 和独立临时配置，启动临时本地端口，分别验证默认及减少动效两种设置。若浏览器安装在自定义路径，请将 `CHROME_BIN` 设为该可执行文件的完整路径。浏览器测试在隔离进程中允许自动播放并静音，不更改用户配置。手动检查全屏体验的步骤见[版本记录](./docs/CHANGELOG.md)。
 
 源码工程中可用 `npm run test:browser -- --preview 390 844` 生成 `docs/preview-390.png`。参数依次为 CSS 像素宽度和高度。

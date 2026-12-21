@@ -1,6 +1,6 @@
 {
   "name": "@play-lrc/lrc-player-element",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "description": "A dependency-free Web Component audio player with synchronized LRC/YRC lyrics.",
   "type": "module",
   "main": "./dist/lrc-player.js",
@@ -10,7 +10,12 @@
     ".": {
       "types": "./dist/lrc-player.d.ts",
       "import": "./dist/lrc-player.js"
-    }
+    },
+    "./lrc-player.esm.min.js": {
+      "types": "./dist/lrc-player.d.ts",
+      "import": "./dist/lrc-player.esm.min.js"
+    },
+    "./lrc-player.min.js": "./dist/lrc-player.min.js"
   },
   "files": [
     "dist",
@@ -37,6 +42,6 @@
   ],
   "license": "Apache-2.0",
   "devDependencies": {
-    "terser": "5.51.2"
+    "esbuild": "0.28.0"
   }
 }
