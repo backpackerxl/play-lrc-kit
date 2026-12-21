@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>播放器浏览器回归测试</title>
+<style>body { background:#151926; color:white; } pre { white-space: pre-wrap; }</style>
+<pre id="results">Loading</pre>
+<script>
+  const query = new URLSearchParams(location.search);
+  if (query.has('check')) {
+    const gate = document.createElement('script');
+    gate.src = './wait.js';
+    document.head.append(gate);
+  }
+</script>
+<script type="module">
+  import { LrcPlayerElement } from '../dist/lrc-player.min.js';
+  const results = document.querySelector('#results');
+  results.textContent = '';
+  const check = (condition, name) => {
+    if (!condition) throw new Error(name);
+    results.textContent += 'PASS  ' + name + '\n';
+  };
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const until = async predicate => {
+    for (let i = 0; i < 80 && !predicate(); i++) await wait(50);
+  };
+  const demo = document.createElement('iframe');
+  demo.width = 390;
+  demo.height = 844;
+  demo.src = '../';
+  const loaded = new Promise(resolve => demo.addEventListener('load', resolve, {once:true}));
+  document.body.append(demo);
+  const player = new LrcPlayerElement();
+  const root = player.shadowRoot;
+  const find = name => root.querySelector(name);
+  const panel = find('.lyrics');
+  const centered = () => {
+    const active = find('.active');
+    return active && Math.abs(active.offsetTop + active.offsetHeight / 2 - panel.scrollTop - panel.clientHeight / 2) <= 2;
+  };
+  const failures = [];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const lineEvents = [];
+  const themes = [];
+  player.addEventListener('linechange', event => lineEvents.push(event.detail));
+  player.addEventListener('themechange', event => themes.push(event.detail.palette));
+  window.addEventListener('error', event => failures.push(event.message));
+  window.addEventListener('unhandledrejection', event => failures.push(String(event.reason)));
+  player.addEventListener('lrc-error', event => failures.push(String(event.detail.error)));
+  try {
+    if (query.has('reduce')) check(reduced, 'system reduced motion detected');
+    check(player.lyricsAnimation === 'smooth' && player.wordAnimation === 'highlight' && !player.interlude
+      && player.layout === 'classic' && player.theme === 'default' && player.background === 'static', 'stable defaults');
+    player.style.width = '960px';
+    player.theme = 'auto';
+    player.layout = 'immersive';
+    player.background = 'fluid';
+    player.lyricsAnimation = 'spring';
+    player.wordAnimation = 'float';
+    player.showTranslation = true;
+    player.interlude = true;
+    player.seekableLyrics = true;
+    player.fullscreen = true;
+    player.src = '../demo/go-beyond.mp3';
+    player.muted = true;
+    player.lyricsSrc = '../demo/lyrics.json';
+    player.poster = '../demo/cover.svg';
+    document.body.append(player);
+    const lines = await player.lyricsReady;
+    check(lines.length === 57 && panel.scrollHeight > panel.clientHeight * 4, '57 real lyrics, fixed scrollport');
+    await until(() => player.duration > 0 && player.palette);
+    check(player.duration > 230 && player.duration < 235, 'audio metadata loaded');
+    check(player.palette?.accent?.startsWith('#') && Object.isFrozen(player.palette), 'SVG poster palette');
+    check(!player.fullscreenActive && find('.fullscreen-button').hidden === !document.fullscreenEnabled, 'native fullscreen availability');
+    const warm = player.palette.accent;
+    player.poster = '../demo/tide.svg';
+    await until(() => player.palette && player.palette.accent !== warm);
+    check(player.palette && player.palette.accent !== warm && themes.at(-1) === player.palette, 'new cover updates palette and event');
+    const cool = player.palette.accent;
+    player.poster = '../demo/cover.svg';
+    player.poster = '../demo/tide.svg';
+    await wait(120);
+    check(player.palette?.accent === cool, 'rapid poster changes keep latest palette');
+    player.poster = '../demo/unavailable.svg';
+    await until(() => player.palette === null && find('.cover img').hidden);
+    check(!player.palette && themes.at(-1) === null && !find('.cover-fallback').hidden, 'missing cover resets theme and reveals icon');
+    player.poster = '../demo/cover.svg';
+    await until(() => player.palette?.accent === warm);
+    check(player.palette?.accent === warm && !find('.cover img').hidden, 'recover after cover failure');
+    check(player.currentTime === 0 && player.paused, 'plain component starts paused at zero');
+    const wash = () => getComputedStyle(find('.warm'));
+    check(reduced ? wash().animationName === 'none' : wash().animationPlayState === 'paused', 'idle background');
+    let played = 0, paused = 0;
+    player.addEventListener('play', () => played++);
+    player.addEventListener('pause', () => paused++);
+    await player.play();
+    check(played === 1 && !player.paused && player.hasAttribute('playing') && player.audio.readyState >= 2, 'real muted MP3 playback');
+    check(reduced ? wash().animationName === 'none' : wash().animationPlayState === 'running', 'background follows playback and motion preference');
+    player.pause();
+    await until(() => paused === 1);
+    check(player.paused && paused === 1 && !player.hasAttribute('playing'), 'pause and event');
+    const height = panel.clientHeight;
+    player.seek(0);
+    check(centered(), 'first row centered');
+    player.seek(11.25);
+    check(centered() && player.currentLine.text.startsWith('I’ve'), 'seek to YRC line');
+    const longWord = find('.active .primary').querySelectorAll('.word')[5];
+    check(parseFloat(longWord.style.getPropertyValue('--stretch')) > 1, 'long note timing');
+    check((getComputedStyle(longWord).transform === 'none') === reduced, 'word motion follows system preference');
+    player.lyricsAnimation = 'none';
+    const inactive = getComputedStyle(find('.lyric-line:not(.active) .primary'));
+    check(inactive.transform === 'none' && inactive.transitionDuration === '0s', 'animation none disables line transform');
+    player.lyricsAnimation = 'spring';
+    player.showTranslation = false;
+    check(centered() && panel.clientHeight === height, 'translation off preserves height');
+    player.showTranslation = true;
+    check(centered() && panel.clientHeight === height, 'translation on preserves height');
+    for (const [start, end] of [[94.36,101.11], [177.82,190.9]]) {
+      player.seek(start + .01);
+      check(centered() && player.inInterlude && !player.currentLine && find('.interlude.active'), 'gap ' + start);
+      check(lineEvents.at(-1).interlude && lineEvents.at(-1).line === null && lineEvents.at(-1).index === -1, 'interlude event');
+      player.seek(end);
+      check(centered() && !player.inInterlude && player.currentLine?.time === end, 'next phrase ' + end);
+    }
+    player.seek(100.76);
+    player.playbackRate = 1.25;
+    await player.play();
+    await until(() => player.currentLine?.time === 101.11);
+    check(player.currentTime >= 101.11 && centered() && !player.inInterlude
+      && lineEvents.at(-1).line?.time === 101.11, 'real playback crosses interlude and centers next cue');
+    const spring = find('.active').getAnimations().some(effect => effect.effect?.getKeyframes().length > 20);
+    check(spring === !reduced, 'actual spring respects motion preference');
+    player.pause();
+    await until(() => !player.hasAttribute('playing'));
+    player.playbackRate = 1;
+    player.seek(226);
+    check(centered(), 'last row centered');
+    panel.dispatchEvent(new WheelEvent('wheel'));
+    check(!find('.follow-button').hidden, 'manual browse');
+    find('.follow-button').click();
+    check(find('.follow-button').hidden, 'resume follow');
+    if (!reduced) {
+      panel.dispatchEvent(new WheelEvent('wheel'));
+      panel.scrollTop -= 90;
+      check(!centered(), 'manual positioning is retained');
+      await wait(4100);
+      check(find('.follow-button').hidden && centered(), 'automatic follow after four seconds');
+    }
+    player.noAutoScroll = true;
+    const before = panel.scrollTop;
+    player.seek(130);
+    check(find('.follow-button').hidden && panel.scrollTop === before, 'disabled auto-scroll preserves position');
+    player.noAutoScroll = false;
+    player.seek(226);
+    const progress = find('.progress');
+    let seeks = 0;
+    player.addEventListener('lrc-seek', () => seeks++);
+    for (const time of [30, 45, 80]) {
+      progress.value = time;
+      progress.dispatchEvent(new Event('input'));
+    }
+    check(seeks === 0 && !find('.preview').hidden && player.currentTime > 220, 'preview does not seek');
+    progress.dispatchEvent(new Event('change'));
+    check(seeks === 1 && find('.preview').hidden && Math.abs(player.currentTime - 80) < .02, 'release seeks once');
+    progress.value = 42;
+    progress.dispatchEvent(new Event('input'));
+    progress.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape'}));
+    progress.dispatchEvent(new Event('change'));
+    check(seeks === 1 && find('.preview').hidden && Math.abs(progress.valueAsNumber - 80) < .02, 'Escape cancels preview');
+    player.setLyricsOffset(350);
+    find('[data-line-index="2"]').click();
+    check(Math.abs(player.currentTime - 10.26) < .02 && player.currentLine === lines[2], 'click includes runtime offset');
+    check(find('[data-line-index="2"]').getAttribute('aria-label').includes('00:10'), 'accessible seek label includes offset');
+    player.lyricsOffset = 0;
+    for (const width of [320, 390, 740, 980]) {
+      player.style.width = width + 'px';
+      for (const layout of ['classic', 'immersive']) {
+        player.layout = layout;
+        player.seek(62);
+        const box = find('.player');
+        const overflow = Array.from(root.querySelectorAll('.metadata,.lyrics-panel,.controls,.transport,.timeline,.transport-side,.lyrics-panel > header')).filter(el => el.scrollWidth > el.clientWidth + 1);
+        check(box.scrollWidth <= box.clientWidth + 1 && overflow.length === 0 && centered() && panel.clientHeight < 610, 'fits ' + width + ' ' + layout + (overflow.length ? ' overflow ' + overflow.map(el=>el.className) : ''));
+      }
+    }
+    player.compact = true;
+    check(panel.clientHeight === 200, 'compact overrides immersive');
+    player.removeAttribute('compact');
+    player.style.setProperty('--lrc-lyrics-height', '240px');
+    check(panel.clientHeight === 240, 'custom CSS height');
+    player.theme = 'default';
+    check(!player.palette && !find('.player').style.getPropertyValue('--lrc-accent'), 'removing auto theme resets colors');
+    const other = document.createElement('lrc-player');
+    document.body.append(other);
+    await other.setLyrics('[00:00]Other');
+    check(other.currentLine.text === 'Other' && player.currentLine !== other.currentLine, 'instances isolated');
+    other.remove();
+    document.body.append(other);
+    check(other.currentLine.text === 'Other', 'inline lyrics survive reconnect');
+    other.remove();
+    player.interlude = true;
+    await player.setLyrics('[00:06]A\n[00:18]B\n[00:20]\n[00:25]C');
+    player.seek(0);
+    check(player.inInterlude && centered(), 'LRC intro');
+    player.seek(12);
+    check(!player.inInterlude && player.currentLine.text === 'A', 'long plain LRC remains visible');
+    player.seek(20);
+    check(player.inInterlude && centered(), 'explicit blank LRC creates a five-second gap');
+    player.seek(25);
+    check(!player.inInterlude && player.currentLine.text === 'C', 'gap ends at exact cue');
+    player.seekableLyrics = false;
+    const currentSeeks = seeks;
+    find('[data-line-index="0"]').click();
+    check(seeks === currentSeeks && !find('button.lyric-line'), 'read-only lyrics never seek');
+    player.lyricsSrc = '../demo/lyrics.json';
+    await player.lyricsReady;
+    player.lyricsSrc = '';
+    await player.lyricsReady;
+    check(!player.currentLine && !find('.active') && find('.empty'), 'removing URL clears lyrics');
+    player.remove();
+    check(player.paused && !player.hasAttribute('playing'), 'disconnect pauses media');
+    await loaded;
+    const ui = sel => demo.contentDocument.querySelector(sel);
+    const preview = ui('#player');
+    await preview.lyricsReady;
+    await until(() => preview.duration && preview.palette);
+    check(preview.paused && Math.abs(preview.currentTime - 26.52) < .02 && preview.currentLine, 'demo starts paused on verse');
+    preview.muted = true;
+    await preview.play();
+    check(!preview.paused && preview.hasAttribute('playing') && preview.currentTime >= 26.49, 'demo plays after startup seek');
+    preview.pause();
+    await until(() => !preview.hasAttribute('playing'));
+    ui('[data-time="95"]').click();
+    check(preview.inInterlude, 'demo gap shortcut');
+    ui('[data-time="0"]').click();
+    check(preview.currentTime === 0 && !preview.inInterlude, 'demo start shortcut');
+    ui('[data-shift="100"]').click();
+    await Promise.resolve();
+    check(preview.lyricsOffset === 100 && ui('#snippet').textContent.includes('lyrics-offset="100"')
+      && ui('#offset').textContent === '+100 ms', 'demo sync offset and snippet');
+    ui('#offset').click();
+    await Promise.resolve();
+    check(preview.lyricsOffset === 0 && !ui('#snippet').textContent.includes('lyrics-offset'), 'reset offset');
+    ui('[data-layout="compact"]').click();
+    ui('#motion').click();
+    ui('#fluid').click();
+    ui('#art').click();
+    await until(() => preview.palette?.accent === cool);
+    const snippet = ui('#snippet').textContent;
+    check(preview.compact && preview.lyricsAnimation === 'none' && preview.wordAnimation === 'highlight'
+      && preview.background === 'static' && preview.palette?.accent === cool, 'demo settings control actual component');
+    check(['./dist/lrc-player.min.js', 'compact', 'lyrics-animation="none"', 'word-animation="highlight"', 'background="static"', 'tide.svg'].every(text => snippet.includes(text)), 'snippet tracks demo settings');
+    check(ui('#status').textContent === '' && ui('html').scrollWidth <= demo.contentWindow.innerWidth + 1, 'demo fits narrow screen without errors');
+    preview.seek(26.52);
+    const changes = [];
+    preview.addEventListener('linechange', event => changes.push(event.detail.line?.text));
+    await preview.play();
+    const next = preview.load({ src: './demo/go-beyond.mp3?next', lyrics: '[00:00]Next', title: 'Next song' });
+    await next;
+    check(changes.length === 1 && changes[0] === 'Next', 'switch song suppresses old lyric events ' + JSON.stringify(changes));
+    check(preview.paused && !preview.hasAttribute('playing') && preview.shadowRoot.querySelector('.play-button').getAttribute('aria-label') === '播放', 'switch song resets playback state');
+    await until(() => preview.duration);
+    await preview.play();
+    preview.remove();
+    check(preview.paused && !preview.hasAttribute('playing'), 'disconnect during playback');
+    demo.remove();
+    check(!failures.length, 'no runtime errors ' + failures.join(', '));
+    results.dataset.result = 'pass';
+  } catch (error) {
+    results.textContent += 'FAIL  ' + error.message + '\n' + error.stack + '\n' + failures.join(', ');
+    results.dataset.result = 'fail';
+  } finally {
+    if (query.has('check')) await fetch('./done', { method: 'POST' });
+  }
+</script>
+</html>

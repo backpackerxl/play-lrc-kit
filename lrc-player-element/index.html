@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LRC Player · 同步歌词播放器</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 15px/1.6 "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: #f7f6fb;
+      background: #0c0f17;
+      --accent: #f1c2b4;
+      --secondary: #7a8daf;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100svh;
+      background: radial-gradient(ellipse at 18% 0, color-mix(in srgb, var(--secondary) 16%, transparent), transparent 60%);
+    }
+    main, nav { width: min(1110px, 92%); margin-inline: auto; }
+    nav, .brand, .layouts, .tools, .actions, .settings, .section-title {
+      display: flex; align-items: center; gap: 12px;
+    }
+    nav { padding: clamp(20px, 4svh, 42px) 0; justify-content: space-between; }
+    .brand { margin: 0; font-size: 21px; letter-spacing: -.6px; font-weight: 720; gap: 9px; }
+    .brand svg { width: 30px; color: var(--accent); }
+    .brand small { font-size: 11px; font-weight: 500; letter-spacing: .03em; color: #a7afc1; margin: 3px 0 0 2px; }
+    a, button, .setting {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      color: #c1c7d7; font: inherit; font-size: 14px; cursor: pointer;
+      background: transparent; padding: 8px; border: 0; text-decoration: none;
+    }
+    button:hover, a:hover, .setting:hover, .setting:has(:checked) { color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .layouts { gap: 3px; background: #ffffff08; border: 1px solid #ffffff0f; border-radius: 12px; padding: 4px; }
+    .layouts button { border-radius: 8px; padding: 5px 20px; font-size: 13px; }
+    .layouts button[aria-pressed=true] { color: white; font-weight: 600; background: #ffffff18; box-shadow: 0 2px 6px #0002; }
+    .tools { justify-content: space-between; margin: 16px 2px 0; flex-wrap: wrap; }
+    .actions, .settings { gap: 6px; flex-wrap: wrap; }
+    .settings { gap: 12px; }
+    .calibration { display: flex; align-items: center; gap: 4px; font-size: 13px; color: #c1c7d7; }
+    .calibration > span { margin-right: 5px; }
+    .calibration button { padding: 0; height: 34px; min-width: 34px; font-size: 18px; border-radius: 9px; }
+    .calibration button:hover { background: #ffffff0f; }
+    #offset { width: 72px; font-size: 13px; font-variant-numeric: tabular-nums; background: #ffffff0b; }
+    .actions button { font-size: 13px; border: 1px solid #ffffff18; border-radius: 9px; padding: 6px 12px; }
+    .actions button[aria-current] { color: var(--accent); background: #ffffff0a; }
+    .actions button:hover { border-color: var(--accent); }
+    .setting { line-height: 1.5; font-size: 13px; padding: 8px 0; }
+    .setting input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; }
+    .swatch { background: linear-gradient(135deg, var(--accent) 45%, var(--secondary) 55%); border-radius: 50%; width: 16px; height: 16px; }
+    #status { color: var(--accent); }
+    #status:empty { display: none; }
+    #usage { margin: 56px 0 0; padding: 26px 0 48px; border-top: 1px solid #ffffff14; }
+    .section-title { justify-content: space-between; }
+    h2 { font-size: 20px; margin: 0; }
+    #usage p { color: #abb9ce; margin: 6px 0 18px; }
+    pre { margin: 0; padding: 22px; background: #161c28; color: #b8d7fc; border-radius: 14px; font: 14px/1.8 Consolas, monospace; overflow: auto; }
+    pre span { color: #ffc69f; }
+    pre b { color: #c4bcff; font-weight: 400; }
+    @media (max-width: 980px) {
+      .calibration { order: 3; width: 100%; justify-content: center; }
+    }
+    @media (max-width: 804px) {
+      nav, main { width: min(540px, 94%); }
+      nav { flex-wrap: wrap; gap: 10px 0; padding: 12px 3px 14px; }
+      .brand { font-size: 18px; }
+      .brand svg { width: 26px; }
+      .layouts { order: 3; width: 100%; }
+      .layouts button { flex: 1; padding-inline: 5px; }
+      .tools { gap: 7px; margin: 12px 2px 0; }
+      .actions { width: 100%; }
+      .actions button { flex: 1; padding: 7px 2px; }
+      .settings { justify-content: space-between; width: 100%; gap: 6px; }
+      .setting { font-size: 12px; }
+      lrc-player:not([compact]) { --lrc-lyrics-height: clamp(156px, 100svh - 530px, 380px); }
+      #usage { margin-top: 30px; }
+      pre { font-size: 12px; padding: 14px; }
+    }
+  </style>
+  <script type="module" src="./dist/lrc-player.min.js"></script>
+</head>
+<body>
+  <nav aria-label="预览选项">
+    <h1 class="brand">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="3.5" aria-hidden="true">
+        <path d="M3 14v4M9.5 9v14M16 3v26M22.5 8v16M29 13v6"/>
+      </svg>
+      LRC Player <small>v2.3</small>
+    </h1>
+    <div class="layouts" role="group" aria-label="播放器布局">
+      <button type="button" data-layout="classic" aria-pressed="false">经典</button>
+      <button type="button" data-layout="immersive" aria-pressed="true">沉浸</button>
+      <button type="button" data-layout="compact" aria-pressed="false">紧凑</button>
+    </div>
+    <a href="#usage"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><path d="m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>接入示例</a>
+  </nav>
+  <main>
+    <lrc-player id="player"
+      src="./demo/go-beyond.mp3"
+      lyrics-src="./demo/lyrics.json"
+      poster="./demo/cover.svg"
+      title="Go Beyond" artist="Andy Love"
+      layout="immersive" theme="auto" background="fluid"
+      lyrics-animation="spring" word-animation="float"
+      volume="0.65" show-translation seekable-lyrics interlude fullscreen>
+    </lrc-player>
+    <div class="tools">
+      <div class="actions" role="group" aria-label="试听片段">
+        <button type="button" data-time="0">开头</button>
+        <button type="button" data-time="26.52">主歌</button>
+        <button type="button" data-time="60.4">副歌</button>
+        <button type="button" data-time="41.3">长音</button>
+        <button type="button" data-time="95">间奏</button>
+      </div>
+      <div class="calibration" role="group" aria-label="歌词时间校准">
+        <span>歌词校准</span>
+        <button type="button" data-shift="-100" aria-label="歌词提前 100 毫秒" title="提前 100 毫秒">−</button>
+        <button type="button" id="offset" data-shift="0" title="点击归零" aria-live="polite">0 ms</button>
+        <button type="button" data-shift="100" aria-label="歌词推迟 100 毫秒" title="推迟 100 毫秒">+</button>
+      </div>
+      <div class="settings">
+        <button class="setting" id="art" type="button"><span class="swatch"></span>切换封面</button>
+        <label class="setting"><input id="motion" type="checkbox" checked>歌词动效</label>
+        <label class="setting"><input id="fluid" type="checkbox" checked>流体背景</label>
+      </div>
+    </div>
+    <p id="status" role="status"></p>
+    <section id="usage">
+      <div class="section-title">
+        <h2>接入示例</h2>
+        <button id="copy" type="button">复制代码</button>
+      </div>
+      <p>代码会跟随上方设置更新。替换音频、歌词和封面地址即可使用。</p>
+      <pre><code id="snippet"></code></pre>
+    </section>
+  </main>
+  <script type="module">
+    const player = document.querySelector('#player');
+    const snippet = document.querySelector('#snippet');
+    const status = document.querySelector('#status');
+    const copy = document.querySelector('#copy');
+    const layouts = document.querySelectorAll('[data-layout]');
+    const covers = ['./demo/cover.svg', './demo/tide.svg'];
+
+    // Start the preview on a sung phrase. The component itself always starts at zero.
+    const previewVerse = () => {
+      if (player.paused && player.currentTime === 0) player.seek(26.52);
+    };
+    if (player.duration) previewVerse();
+    else player.addEventListener('loadedmetadata', previewVerse, { once: true });
+
+    const attributes = ['src', 'lyrics-src', 'poster', 'title', 'artist', 'layout', 'theme', 'background',
+      'lyrics-animation', 'word-animation', 'lyrics-offset', 'volume', 'playback-rate', 'compact',
+      'show-translation', 'seekable-lyrics', 'interlude', 'fullscreen'];
+    function updateCode() {
+      const offset = player.lyricsOffset;
+      const reset = document.querySelector('#offset');
+      reset.textContent = (offset > 0 ? '+' : '') + offset + ' ms';
+      reset.setAttribute('aria-label', '当前偏移 ' + offset + ' 毫秒，点击归零');
+      const lines = ['<script type="module" src="./dist/lrc-player.min.js"><\/script>', '', '<lrc-player'];
+      for (const name of attributes) {
+        if (!player.hasAttribute(name)) continue;
+        const value = player.getAttribute(name).replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+        lines.push('  ' + name + (value ? '="' + value + '"' : ''));
+      }
+      lines.push('></lrc-player>');
+      snippet.replaceChildren();
+      for (const token of lines.join('\n').split(/("[^"]*"|<\/?[a-z-]+|>)/g)) {
+        const node = document.createElement(token.startsWith('"') ? 'span' : /^[<>]/.test(token) ? 'b' : 'code');
+        node.textContent = token;
+        snippet.append(node);
+      }
+      copy.textContent = '复制代码';
+    }
+    new MutationObserver(updateCode).observe(player, { attributes: true, attributeFilter: attributes });
+    updateCode();
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(snippet.textContent);
+        copy.textContent = '已复制';
+      } catch {
+        window.getSelection().selectAllChildren(snippet);
+        copy.textContent = '已选中，请手动复制';
+      }
+    };
+    layouts.forEach(button => button.onclick = () => {
+      player.layout = button.dataset.layout === 'immersive' ? 'immersive' : 'classic';
+      player.toggleAttribute('compact', button.dataset.layout === 'compact');
+      layouts.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+    });
+    const shortcuts = [...document.querySelectorAll('[data-time]')];
+    shortcuts.forEach(button => button.onclick = () => player.seek(Number(button.dataset.time)));
+    const updateShortcut = () => {
+      for (const button of shortcuts) {
+        if (Math.abs(player.currentTime - Number(button.dataset.time)) < .1) button.setAttribute('aria-current', 'true');
+        else button.removeAttribute('aria-current');
+      }
+    };
+    player.addEventListener('lrc-seek', updateShortcut);
+    player.addEventListener('timeupdate', updateShortcut);
+    updateShortcut();
+    for (const button of document.querySelectorAll('[data-shift]')) {
+      button.onclick = () => {
+        const shift = Number(button.dataset.shift);
+        const value = shift ? player.lyricsOffset + shift : 0;
+        if (value) player.setLyricsOffset(value);
+        else player.removeAttribute('lyrics-offset');
+      };
+    }
+    document.querySelector('#motion').onchange = event => {
+      const enabled = event.target.checked;
+      player.lyricsAnimation = enabled ? 'spring' : 'none';
+      player.wordAnimation = enabled ? 'float' : 'highlight';
+    };
+    document.querySelector('#fluid').onchange = event => {
+      player.background = event.target.checked ? 'fluid' : 'static';
+    };
+    document.querySelector('#art').onclick = () => {
+      player.poster = player.poster === covers[0] ? covers[1] : covers[0];
+    };
+    player.addEventListener('themechange', ({detail}) => {
+      for (const key of ['accent','secondary']) {
+        document.body.style.setProperty('--' + key, detail.palette?.[key] || '');
+      }
+    });
+    player.addEventListener('lrc-error', ({ detail }) => {
+      status.textContent = detail.error?.message || '加载失败，请检查资源地址';
+    });
+  </script>
+</body>
+</html>

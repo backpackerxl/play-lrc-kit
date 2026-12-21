@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="暮色中的山谷和湖面">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#244579"/><stop offset=".34" stop-color="#848ac0"/>
+      <stop offset=".67" stop-color="#f79887"/><stop offset="1" stop-color="#ffde9b"/>
+    </linearGradient>
+    <linearGradient id="lake" x2="0" y2="1">
+      <stop stop-color="#feb7a6"/><stop offset=".4" stop-color="#747aa7"/><stop offset="1" stop-color="#1a365b"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#ffe1a3"/><stop offset="1" stop-color="#ff9887" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".58" numOctaves="3" stitchTiles="stitch"/>
+    </filter>
+    <filter id="ridge" x="-10%" width="120%" y="-15%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="5" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="17" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <path id="pine" d="M0 0-5 18-2 17-9 30-5 29-12 42-7 40-15 56-2 53-2 64H2L2 53 15 56 7 40 12 42 5 29 9 30 2 17 5 18Z"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h600v386H0z"/>
+  <circle cx="350" cy="260" r="268" fill="url(#light)"/>
+  <circle cx="350" cy="260" r="80" fill="#fff2c4"/>
+  <path fill="#ffe6d0" opacity=".5" d="m0 157 135 12-84 1 155 15L0 170zm600 57-152 6 75 3-240 12 317-7zM0 228l222 19-116 2 202 10L0 246z"/>
+  <g fill="none" stroke="#273655" stroke-width="3" stroke-linecap="round">
+    <path d="M175 162q13-1 20 10 7-15 26-18m-5-23q8 0 13 6 6-10 17-10m-115 63q7 0 14 6 4-10 16-10"/>
+  </g>
+  <g filter="url(#ridge)">
+    <path fill="#bd7889" d="M-10 252 117 278 215 240 250 260 267 259 334 295 398 273 468 232 615 271V395H-10Z"/>
+    <path fill="#785f8c" d="M-15 198 93 252 139 266 208 294 253 292 355 331 432 296 495 268 559 210 615 197V400H-15Z"/>
+    <path fill="#424f80" d="M-15 262 56 273 107 308 218 329 279 345 409 354 486 315 540 273 615 249V402H-15Z"/>
+    <path fill="#263c66" d="M-15 290 125 331 160 351 282 379 386 373 405 361 490 344 566 312 615 308V400H-15Z"/>
+  </g>
+  <path fill="url(#lake)" d="M0 383h600v217H0z"/>
+  <path fill="#ffdfb4" opacity=".83" d="M310 384h80l-51 4 49 4-69 2 34-5zm10 16 71 2-52 4 27 3-59-2 39-5zm12 15h40l-15 4 38 4-85-2 44-2zm-7 16 45 1-20 4 52 2-94-1zm-18 21 70 1-24 4-21-2zm24 16 60 2-66 1z"/>
+  <path fill="#163155" d="M0 333q65 8 96 30l97 14 95 12-154 4 85 6-219 5zm600-23-85 46-94 30 61 13-71 3 189 12z"/>
+  <path fill="#102746" d="m0 386 170 44 58 4-156 5 59 12L0 465zm600-23-73 47-101 34 114 8-57 8 117 10z"/>
+  <g fill="#091c35">
+    <path d="m0 436 156 69 88 58 79 17 147-66 130-68v154H0Z"/>
+    <use href="#pine" transform="translate(18 219) scale(4.6)"/><use href="#pine" transform="translate(72 345) scale(2.8)"/>
+    <use href="#pine" transform="translate(111 403) scale(1.9)"/><use href="#pine" transform="translate(146 456) scale(1.3)"/>
+    <use href="#pine" transform="translate(177 440) scale(1.6)"/><use href="#pine" transform="translate(204 485) scale(1.2)"/>
+    <use href="#pine" transform="translate(579 250) scale(4.3)"/><use href="#pine" transform="translate(529 381) scale(2.5)"/>
+    <use href="#pine" transform="translate(493 340) scale(3)"/><use href="#pine" transform="translate(457 415) scale(2.1)"/>
+    <use href="#pine" transform="translate(414 460) scale(1.6)"/><use href="#pine" transform="translate(371 512) scale(1.2)"/>
+  </g>
+  <rect width="600" height="600" filter="url(#grain)" opacity=".21" style="mix-blend-mode:soft-light"/>
+</svg>

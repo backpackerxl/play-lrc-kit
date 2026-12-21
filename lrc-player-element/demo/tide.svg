@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="月光下的碧色海潮">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#061633"/><stop offset=".7" stop-color="#158297"/><stop offset="1" stop-color="#6ad3c6"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop stop-color="#efffe8" stop-opacity=".6"/><stop offset="1" stop-color="#62ece2" stop-opacity="0"/></radialGradient>
+    <linearGradient id="deep" x2="0" y2="1"><stop stop-color="#056475"/><stop offset="1" stop-color="#051128"/></linearGradient>
+    <filter id="paper"><feTurbulence baseFrequency=".58" numOctaves="3" type="fractalNoise"/></filter>
+    <path id="crest" d="M-30 327Q70 401 192 306T393 284T635 259" fill="none"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h600v372H0z"/>
+  <circle cx="221" cy="200" r="219" fill="url(#glow)"/>
+  <circle cx="221" cy="200" r="85" fill="#d9ffed"/>
+  <g fill="#f7fff0">
+    <circle cx="100" cy="86" r="2"/><circle cx="67" cy="140" r="1"/><circle cx="347" cy="105" r="2"/>
+    <circle cx="418" cy="189" r="1.5"/><circle cx="268" cy="73" r="1"/><circle cx="409" cy="77" r="1"/>
+    <path d="m475 65 3 19 14 2-14 3-3 17-3-17-14-3 14-2z"/>
+  </g>
+  <path d="M0 224q88 14 157 52l104 37 215-85 124-50v206H0Z" fill="#1f647f"/>
+  <path d="M0 288q128-57 232 19t208-12q93-49 160-40v151H0Z" fill="#1a4668"/>
+  <path d="M0 347q84 44 192-41t201-22 207-14v330H0Z" fill="#22c5ba"/>
+  <g stroke="#c5fff0" opacity=".55" stroke-width="2"><use href="#crest"/><use href="#crest" y="8"/><use href="#crest" y="19"/></g>
+  <path d="M0 385Q142 257 288 374t312-56v282H0Z" fill="#078e97"/>
+  <path d="M0 375q142 107 311 17t289-25v233H0Z" fill="url(#deep)"/>
+  <path d="M0 501q203-136 350-16t250-57v172H0Z" fill="#092443"/>
+  <path d="M0 479q147 138 307 57t293-22v86H0Z" fill="#04142e"/>
+  <rect width="600" height="600" filter="url(#paper)" opacity=".24" style="mix-blend-mode:soft-light"/>
+</svg>

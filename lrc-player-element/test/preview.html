@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>播放器响应式预览</title>
+<style>body { margin: 0; overflow: hidden; } iframe { border: none; display: block; }</style>
+<iframe src="../" title="预览" allowfullscreen></iframe>
+<script>
+  // Headless Chrome on Windows may impose a minimum outer window width.
+  const query = new URLSearchParams(location.search);
+  const frame = document.querySelector('iframe');
+  frame.width = Number(query.get('width'));
+  frame.height = Number(query.get('height'));
+</script>
